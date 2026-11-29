@@ -181,24 +181,33 @@ void ASoulLikeCharacter::RestoreMP(float Amount)
 		PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
 	}
 }
-/*
+
 void ASoulLikeCharacter::StartRegenHP(float AmountPerSecond, int32 DurationSeconds)
 {
 	if (bIsDead || DurationSeconds <= 0) return;
 
-	// Clear any existing regen timer so drinking again cleanly refreshes the 8-second duration
 	GetWorldTimerManager().ClearTimer(RegenTimerHandle);
 
-	RegenAmountPerTick = AmountPerSecond;
-	RemainingRegenTicks = DurationSeconds;
-
-	// Call OnRegenTick every 1.0 second (looping)
-	GetWorldTimerManager().SetTimer(
-		RegenTimerHandle,
+	// Merge tick logic directly into StartRegenHP using a crash-safe WeakLambda
+	FTimerDelegate RegenDelegate = FTimerDelegate::CreateWeakLambda(
 		this,
-		&ASoulLikeCharacter::OnRegenTick,
-		1.0f,
-		true
+		[this, AmountPerSecond, RemainingTicks = DurationSeconds]() mutable
+		{
+			if (bIsDead || RemainingTicks <= 0)
+			{
+				GetWorldTimerManager().ClearTimer(RegenTimerHandle);
+				return;
+			}
+
+			HealHP(AmountPerSecond);
+			RemainingTicks--;
+
+			if (RemainingTicks <= 0)
+			{
+				GetWorldTimerManager().ClearTimer(RegenTimerHandle);
+			}
+		}
 	);
+
+	GetWorldTimerManager().SetTimer(RegenTimerHandle, RegenDelegate, 1.0f, true);
 }
-*/

@@ -99,14 +99,16 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "Player Stat")
 	void RestoreMP(float Amount);
-	/*
+	
 	UFUNCTION(BlueprintCallable, Category = "Player Stat")
 	void StartRegenHP(float AmountPerSecond, int32 DurationSeconds);
-	*/
+	
 
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+
+	FTimerHandle RegenTimerHandle;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
 	TSubclassOf<class UPlayerWidget> PlayerWidgetClass;

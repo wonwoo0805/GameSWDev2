@@ -10,6 +10,11 @@ void UHeals_Generation::UseItem(ASoulLikeCharacter* thisCharacter) {
 
 	Super::UseItem(thisCharacter);
 
+	if (thisCharacter != nullptr)
+	{
+		thisCharacter->StartRegenHP(healAmount_HP, healSeconds);
+	}
+
 	return;
 }
 
