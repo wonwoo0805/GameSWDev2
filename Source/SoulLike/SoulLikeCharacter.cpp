@@ -210,4 +210,9 @@ void ASoulLikeCharacter::StartRegenHP(float AmountPerSecond, int32 DurationSecon
 	);
 
 	GetWorldTimerManager().SetTimer(RegenTimerHandle, RegenDelegate, 1.0f, true);
+
+	if (PlayerWidget != nullptr)
+	{
+		PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
+	}
 }
