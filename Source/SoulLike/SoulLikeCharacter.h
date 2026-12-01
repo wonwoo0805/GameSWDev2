@@ -113,6 +113,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "UI")
 	void TogglePauseMenu();
 
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	void ToggleLootMenu();
+
 	UFUNCTION(BlueprintCallable, Category = "Player Stat")
 	void HealHP(float Amount);
 	
@@ -140,6 +143,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	TObjectPtr<class UESCWidget> PauseMenuWidget;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
+	TSubclassOf<class ULootInventoryWidget> LootMenuClass;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+	TObjectPtr<class ULootInventoryWidget> LootMenuWidget;
 
 public:	
 	// Called every frame

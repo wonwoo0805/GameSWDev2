@@ -6,6 +6,8 @@
 #include "UsableItem.h"
 #include "PlayerWidget.h"
 #include "ESCWidget.h"
+#include "LootInventory.h"
+#include "LootInventoryWidget.h"
 
 // Sets default values
 ASoulLikeCharacter::ASoulLikeCharacter()
@@ -155,6 +157,26 @@ void ASoulLikeCharacter::TogglePauseMenu()
 	if (PauseMenuWidget != nullptr)
 	{
 		PauseMenuWidget->TogglePauseMenu();
+	}
+}
+
+void ASoulLikeCharacter::ToggleLootMenu()
+{
+	if (LootMenuWidget == nullptr && LootMenuClass != nullptr)
+	{
+		LootMenuWidget = CreateWidget<ULootInventoryWidget>(GetWorld(), LootMenuClass);
+		if (LootMenuWidget != nullptr)
+		{
+			if (ULootInventory* LootComp = FindComponentByClass<ULootInventory>())
+			{
+				LootMenuWidget->InitLootWidget(LootComp);
+			}
+		}
+	}
+
+	if (LootMenuWidget != nullptr)
+	{
+		LootMenuWidget->ToggleLootWidget();
 	}
 }
 
