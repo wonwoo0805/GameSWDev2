@@ -157,7 +157,7 @@ void UAttackHit::ApplyHit(AActor* Owner, const ASoulLikeCharacter* Player, const
 	{
 		return;
 	}
-	const float Damage = Player->Attack * DamageMultiplier;
+	const float Damage =  Player->Attack * DamageMultiplier * Player->EnchantScale;
 	const FVector Direction = (Hit.TraceEnd - Hit.TraceStart).GetSafeNormal();
 	AController* InstigatorController = Owner ? Owner->GetInstigatorController() : nullptr;
 

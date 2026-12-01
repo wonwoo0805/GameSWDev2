@@ -10,14 +10,14 @@
     <Platform Name="Win64-arm64ec" />
   </Configurations>
   <Folder Name="/Engine/">
-    <Project Path="Intermediate/ProjectFiles/UE5.vcxproj" Id="851324e5-1513-3433-9ddd-71dd12ccf024">
+    <Project Path="Intermediate/ProjectFiles/UE5.vcxproj" Id="5014e49d-e1c4-36bb-9092-e2244bf39717">
       <BuildType Project="BuiltWithUnrealBuildTool" />
       <Platform Project="Win64" />
       <Build Project="false" />
     </Project>
   </Folder>
   <Folder Name="/Games/">
-    <Project Path="Intermediate/ProjectFiles/SoulLike.vcxproj" Id="13d74071-0a40-3875-be36-2cb69ea106ba">
+    <Project Path="Intermediate/ProjectFiles/SoulLike.vcxproj" Id="2b625c30-e850-3953-8a4d-fb2f3951a7cd">
       <BuildType Solution="DebugGame Editor|Win64" Project="DebugGame_Editor" />
       <BuildType Solution="DebugGame Editor|Win64-arm64" Project="Win64_arm64_DebugGame_Editor" />
       <BuildType Solution="DebugGame Editor|Win64-arm64ec" Project="Win64_arm64ec_DebugGame_Editor" />

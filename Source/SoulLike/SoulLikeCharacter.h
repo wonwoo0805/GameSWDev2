@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Skill.h"
 #include "SoulLikeCharacter.generated.h"
 
 class UItemObject;
@@ -68,6 +69,24 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	bool bIsUsingItem = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	TArray<FSwordSkill> Skills;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	int32 SkillIndex = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	float SkillDuration = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	EElement CurrentElement = EElement::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	TObjectPtr<UNiagaraSystem> ActiveTrail = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	float EnchantScale = 1.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Item")
 	int CenterSlotIndex;
