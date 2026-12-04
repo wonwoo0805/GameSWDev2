@@ -15,16 +15,34 @@ bool ULootInventory::AddLootItem(ULootItem* NewLoot)
 		return false;
 	}
 
-	// Enforce maximum 10 slots
+	// 1. Check weight limit first (applies to both new and stacked items)
+	if (GetCurrentTotalWeight() + NewLoot->GetItemWeight() > MaxWeightLimit)
+	{
+		return false;
+	}
+
+	// 2. Check if the same loot item class already exists in the inventory
+	for (ULootItem* ExistingItem : LootItems)
+	{
+		if (ExistingItem != nullptr && ExistingItem->GetClass() == NewLoot->GetClass())
+		{
+			// Stack count +1 without taking a new slot (LootItems.Num() stays the same)
+			ExistingItem->Add_ConsumeItem(1);
+			OnLootInventoryChanged.Broadcast();
+			return true;
+		}
+	}
+
+	// 3. Not a duplicate -> check the 10-slot limit before adding a new slot
 	if (LootItems.Num() >= MaxSlots)
 	{
 		return false;
 	}
 
-	// Enforce weight limit
-	if (GetCurrentTotalWeight() + NewLoot->GetItemWeight() > MaxWeightLimit)
+	// Ensure newly added item starts with count >= 1
+	if (NewLoot->GetItemNum() <= 0)
 	{
-		return false;
+		NewLoot->Add_ConsumeItem(1);
 	}
 
 	LootItems.Add(NewLoot);
@@ -58,11 +76,13 @@ bool ULootInventory::RemoveLootItemAt(int32 Index)
 int32 ULootInventory::GetCurrentTotalWeight() const
 {
 	int32 Total = 0;
-	for (const ULootItem* Item : LootItems)
+	for (ULootItem* Item : LootItems)
 	{
 		if (Item != nullptr)
 		{
-			Total += Item->GetItemWeight();
+			// Multiply unit weight by stacked count
+			const int32 Count = FMath::Max(1, Item->GetItemNum());
+			Total += Item->GetItemWeight() * Count;
 		}
 	}
 	return Total;
@@ -71,11 +91,13 @@ int32 ULootInventory::GetCurrentTotalWeight() const
 int32 ULootInventory::GetCurrentTotalValue() const
 {
 	int32 Total = 0;
-	for (const ULootItem* Item : LootItems)
+	for (ULootItem* Item : LootItems)
 	{
 		if (Item != nullptr)
 		{
-			Total += Item->GetItemValue();
+			// Multiply unit value by stacked count
+			const int32 Count = FMath::Max(1, Item->GetItemNum());
+			Total += Item->GetItemValue() * Count;
 		}
 	}
 	return Total;
