@@ -142,6 +142,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	bool bIsDead = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	float TurnSpeed = 120.f;
+
 	// 사망 시 드롭할 소재/아이템 액터 클래스 (블루프린트에서 지정)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drop")
 	TSubclassOf<AActor> DropItemClass;
