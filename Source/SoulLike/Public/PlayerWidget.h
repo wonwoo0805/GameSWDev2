@@ -34,6 +34,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Stat")
 	int32 MaxMp = 400;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI|Element")
+	TArray<class UTexture2D*> ElementCrestTextures;
+
+	UFUNCTION(BlueprintCallable, Category = "HUD")
+	void UpdateElementCrest(int32 SkillIndex);
+
 	UFUNCTION(BlueprintCallable, Category = "HUD")
 	void UpdatePlayerHPSPMP(int newHp, int newSp, int newMP);
 	UFUNCTION(BlueprintCallable, Category = "HUD")
@@ -118,4 +124,7 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	UTextBlock* MiddleItemNum;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	UImage* ElementCrestImage;
 };

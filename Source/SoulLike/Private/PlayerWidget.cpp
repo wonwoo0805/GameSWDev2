@@ -227,5 +227,18 @@ void UPlayerWidget::UpdateItemSlots(const TArray<UUsableItem*>& PlayerInventory,
 	{
 		MiddleItemNum->SetText(FText::AsNumber(currentItemNum));
 	}
+}
 
+void UPlayerWidget::UpdateElementCrest(int32 SkillIndex)
+{
+	if (ElementCrestImage == nullptr || ElementCrestTextures.Num() == 0)
+	{
+		return;
+	}
+
+	const int32 ValidIndex = (SkillIndex % ElementCrestTextures.Num() + ElementCrestTextures.Num()) % ElementCrestTextures.Num();
+	if (ElementCrestTextures[ValidIndex] != nullptr)
+	{
+		ElementCrestImage->SetBrushFromTexture(ElementCrestTextures[ValidIndex]);
+	}
 }
