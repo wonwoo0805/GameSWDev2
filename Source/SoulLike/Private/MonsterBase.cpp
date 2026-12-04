@@ -66,7 +66,7 @@ void AMonsterBase::Tick(float DeltaTime)
 	FRotator TargetRot = DirToPlayer.Rotation();
 	TargetRot.Pitch = 0.f;
 	TargetRot.Roll = 0.f;
-	SetActorRotation(FMath::RInterpTo(GetActorRotation(), TargetRot, DeltaTime, 7.5f));
+	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), TargetRot, DeltaTime, TurnSpeed));
 
 	// 정면 기준 각도 계산
 	const FVector ForwardDir = GetActorForwardVector().GetSafeNormal2D();
