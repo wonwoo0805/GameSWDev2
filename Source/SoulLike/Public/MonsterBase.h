@@ -26,8 +26,8 @@ struct FDestructiblePart
     // defalut constructer
     FDestructiblePart()
     {
-        MaxHealth = 100.f;
-        CurrentHealth = 100.f;
+        //MaxHealth = 100.f;
+        CurrentHealth = MaxHealth;
         bIsDestroyed = false;
     }
 };

@@ -33,6 +33,11 @@ void AMonsterBase::BeginPlay()
 	Super::BeginPlay();
 	CurrentHealth = MaxHealth;
 	GetCharacterMovement()->MaxWalkSpeed = ChaseSpeed;
+	for (TPair<FName, FDestructiblePart>& Pair : DestructibleParts)
+	{
+		Pair.Value.CurrentHealth = Pair.Value.MaxHealth;
+		Pair.Value.bIsDestroyed = false;
+	}
 	
 }
 
@@ -66,7 +71,10 @@ void AMonsterBase::Tick(float DeltaTime)
 	FRotator TargetRot = DirToPlayer.Rotation();
 	TargetRot.Pitch = 0.f;
 	TargetRot.Roll = 0.f;
-	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), TargetRot, DeltaTime, TurnSpeed));
+	if (TurnSpeed > 0.f)
+	{
+    	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), TargetRot, DeltaTime, TurnSpeed));
+	}
 
 	// 정면 기준 각도 계산
 	const FVector ForwardDir = GetActorForwardVector().GetSafeNormal2D();
