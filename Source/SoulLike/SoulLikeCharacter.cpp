@@ -1,6 +1,11 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
-
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "MonsterBase.h"
 #include "SoulLikeCharacter.h"
 #include "ItemObject.h"
 #include "UsableItem.h"
@@ -73,14 +78,13 @@ void ASoulLikeCharacter::BeginPlay()
 void ASoulLikeCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
+	UpdateLockOn(DeltaTime);
 }
 
 // Called to bind functionality to input
 void ASoulLikeCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
-
 }
 
 void ASoulLikeCharacter::ChangeCenterSlot(int32 Direction)
@@ -128,6 +132,113 @@ float ASoulLikeCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
 	}
 
 	return ActualDamage;
+}
+
+AActor* ASoulLikeCharacter::FindLockTarget()
+{
+	APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!Cam)
+	{
+		return nullptr;
+	}
+
+	// 주변 몬스터 수집
+	TArray<AActor*> Found;
+	TArray<TEnumAsByte<EObjectTypeQuery>> Types;
+	Types.Add(UEngineTypes::ConvertToObjectType(ECC_Pawn));
+	UKismetSystemLibrary::SphereOverlapActors(this, GetActorLocation(), LockRange, Types, AMonsterBase::StaticClass(), TArray<AActor*>(), Found);
+
+	const FVector CamLoc = Cam->GetCameraLocation();
+	const FVector CamFwd = Cam->GetCameraRotation().Vector();
+
+	AActor* Best = nullptr;
+	float BestAngle = LockAngle;
+
+	for (AActor* Actor : Found)
+	{
+		const AMonsterBase* Monster = Cast<AMonsterBase>(Actor);
+		if (!Monster || Monster->bIsDead)
+		{
+			continue;
+		}
+
+		const FVector Dir = (Monster->GetActorLocation() - CamLoc).GetSafeNormal();
+		const float Angle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(CamFwd, Dir), -1.f, 1.f)));
+
+		if (Angle < BestAngle)
+		{
+			BestAngle = Angle;
+			Best = Actor;
+		}
+	}
+
+	return Best;
+}
+
+void ASoulLikeCharacter::ToggleLockOn()
+{
+	if (LockTarget)
+	{
+		ClearLockOn();
+		return;
+	}
+
+	AActor* Target = FindLockTarget();
+	if (!Target)
+	{
+		return;
+	}
+
+	LockTarget = Target;
+
+	if (AController* MyController = GetController())
+	{
+		MyController->SetIgnoreLookInput(true);
+	}
+
+	GetCharacterMovement()->bOrientRotationToMovement = false;
+	GetCharacterMovement()->bUseControllerDesiredRotation = true;
+}
+
+void ASoulLikeCharacter::ClearLockOn()
+{
+	LockTarget = nullptr;
+
+	if (AController* MyController = GetController())
+	{
+		MyController->ResetIgnoreLookInput();
+	}
+
+	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->bUseControllerDesiredRotation = false;
+}
+
+void ASoulLikeCharacter::UpdateLockOn(float DeltaTime)
+{
+	if (!LockTarget)
+	{
+		return;
+	}
+
+	const AMonsterBase* Monster = Cast<AMonsterBase>(LockTarget);
+	if (!IsValid(Monster) || Monster->bIsDead || GetDistanceTo(LockTarget) > LockRange * 1.2f)
+	{
+		ClearLockOn();
+		return;
+	}
+
+	AController* MyController = GetController();
+	APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!MyController || !Cam)
+	{
+		return;
+	}
+
+	FRotator TargetRot = (LockTarget->GetActorLocation() - Cam->GetCameraLocation()).Rotation();
+	TargetRot.Pitch = FMath::Clamp(TargetRot.Pitch, LockPitchMin, LockPitchMax);
+	TargetRot.Roll = 0.f;
+
+	MyController->SetControlRotation(FMath::RInterpTo(MyController->GetControlRotation(), TargetRot, DeltaTime, LockInterpSpeed));
 }
 
 void ASoulLikeCharacter::UseCurrentItem()

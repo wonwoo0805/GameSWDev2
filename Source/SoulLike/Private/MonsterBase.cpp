@@ -32,6 +32,12 @@ void AMonsterBase::BeginPlay()
 {
 	Super::BeginPlay();
 	CurrentHealth = MaxHealth;
+	GetCharacterMovement()->MaxWalkSpeed = ChaseSpeed;
+	for (TPair<FName, FDestructiblePart>& Pair : DestructibleParts)
+	{
+		Pair.Value.CurrentHealth = Pair.Value.MaxHealth;
+		Pair.Value.bIsDestroyed = false;
+	}
 	
 }
 
@@ -40,7 +46,7 @@ void AMonsterBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (CurrentHealth <= 0.f || bIsAttacking)
+	if (bIsDead || CurrentHealth <= 0.f || bIsAttacking)
 	{
 		return;
 	}
@@ -55,44 +61,160 @@ void AMonsterBase::Tick(float DeltaTime)
 	ToPlayer.Z = 0.f;
 	const float DistToPlayer = ToPlayer.Size();
 
-	// 1. 발견 범위 밖이면 무시
 	if (DistToPlayer > DetectRange)
 	{
 		return;
 	}
 
-	// 2. 발견 범위 안: 시선(회전) 따라가기
+	// 시선 회전
 	const FVector DirToPlayer = ToPlayer.GetSafeNormal();
 	FRotator TargetRot = DirToPlayer.Rotation();
 	TargetRot.Pitch = 0.f;
 	TargetRot.Roll = 0.f;
-
-	FRotator SmoothRot = FMath::RInterpTo(GetActorRotation(), TargetRot, DeltaTime, 7.5f);
-	SetActorRotation(SmoothRot);
-
-	// 3. 공격 범위 안: 정면 각도 + 쿨타임 체크 후 공격
-	if (DistToPlayer <= AttackRange)
+	if (TurnSpeed > 0.f)
 	{
-		const FVector ForwardDir = GetActorForwardVector().GetSafeNormal2D();
-		const float DotResult = FVector::DotProduct(ForwardDir, DirToPlayer);
-		const float AngleDeg = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(DotResult, -1.0f, 1.0f)));
+    	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), TargetRot, DeltaTime, TurnSpeed));
+	}
 
-		const float CurrentTime = GetWorld()->GetTimeSeconds();
-		if (AngleDeg <= AttackAngleThreshold && (CurrentTime - LastAttackTime) >= AttackCooldown)
+	// 정면 기준 각도 계산
+	const FVector ForwardDir = GetActorForwardVector().GetSafeNormal2D();
+	const float DotResult = FVector::DotProduct(ForwardDir, DirToPlayer);
+	const float AngleDeg = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(DotResult, -1.0f, 1.0f)));
+
+	// 1. 공통 쿨타임이 지났으면 현재 거리/각도에 맞는 패턴 시도
+	const float CurrentTime = GetWorld()->GetTimeSeconds();
+	if ((CurrentTime - LastAttackTime) >= AttackCooldown)
+	{
+		if (TryPerformAttack(DistToPlayer, AngleDeg))
 		{
-			PerformAttack();
+			return;
 		}
+	}
+
+	// 2. 공격 안 했고, 공격 정지 거리(AttackRange)보다 멀면서 추적 범위 안이면 계속 추격
+	if (DistToPlayer > AttackRange && DistToPlayer <= ChaseRange)
+	{
+		AddMovementInput(DirToPlayer, 1.0f);
+	}
+}
+
+bool AMonsterBase::TryPerformAttack(float DistToPlayer, float AngleDeg)
+{
+	if (bIsAttacking || AttackPatterns.Num() == 0)
+	{
+		return false;
+	}
+
+	const int32 SelectedIndex = SelectAttackPattern(DistToPlayer, AngleDeg);
+	if (SelectedIndex == INDEX_NONE)
+	{
+		return false;
+	}
+
+	ExecuteAttackPattern(SelectedIndex);
+	return true;
+}
+
+int32 AMonsterBase::SelectAttackPattern(float DistToPlayer, float AngleDeg) const
+{
+	const float CurrentTime = GetWorld()->GetTimeSeconds();
+	TArray<int32> Candidates;
+	float TotalWeight = 0.f;
+
+	for (int32 i = 0; i < AttackPatterns.Num(); ++i)
+	{
+		const FMonsterAttackPattern& Pattern = AttackPatterns[i];
+		if (!Pattern.Montage)
+		{
+			continue;
+		}
+
+		// 거리, 각도, 개별 쿨타임 검사
+		if (DistToPlayer < Pattern.MinRange || DistToPlayer > Pattern.MaxRange)
+		{
+			continue;
+		}
+		if (AngleDeg > Pattern.MaxAngle)
+		{
+			continue;
+		}
+		if ((CurrentTime - Pattern.LastUsedTime) < Pattern.Cooldown)
+		{
+			continue;
+		}
+
+		// 부위 파괴로 봉인된 패턴 제외
+		if (Pattern.RequiredPart != NAME_None)
+		{
+			if (const FDestructiblePart* Part = DestructibleParts.Find(Pattern.RequiredPart))
+			{
+				if (Part->bIsDestroyed)
+				{
+					continue;
+				}
+			}
+		}
+
+		Candidates.Add(i);
+		TotalWeight += FMath::Max(Pattern.Weight, 0.f);
+	}
+
+	if (Candidates.Num() == 0)
+	{
+		return INDEX_NONE;
+	}
+
+	// 가중치 기반 랜덤 추첨
+	float RandVal = FMath::FRandRange(0.f, TotalWeight);
+	for (int32 Idx : Candidates)
+	{
+		RandVal -= FMath::Max(AttackPatterns[Idx].Weight, 0.f);
+		if (RandVal <= 0.f)
+		{
+			return Idx;
+		}
+	}
+
+	return Candidates.Last();
+}
+
+void AMonsterBase::ExecuteAttackPattern(int32 PatternIndex)
+{
+	if (!AttackPatterns.IsValidIndex(PatternIndex))
+	{
 		return;
 	}
 
-	// 4. 추적 범위 안 (AttackRange < 거리 <= ChaseRange): 플레이어 쪽으로 이동
-	if (DistToPlayer <= ChaseRange)
+	FMonsterAttackPattern& Pattern = AttackPatterns[PatternIndex];
+	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance || !Pattern.Montage)
 	{
-		ShowBossHUD();
-		AddMovementInput(DirToPlayer, 1.0f);
+		return;
 	}
-	else {
-		HideBossHUD();
+
+	bIsAttacking = true;
+	Pattern.LastUsedTime = GetWorld()->GetTimeSeconds();
+
+	const float Duration = AnimInstance->Montage_Play(Pattern.Montage, 1.0f);
+	if (Duration > 0.f)
+	{
+		FOnMontageEnded EndDelegate;
+		EndDelegate.BindUObject(this, &AMonsterBase::OnAttackMontageEnded);
+		AnimInstance->Montage_SetEndDelegate(EndDelegate, Pattern.Montage);
+	}
+	else
+	{
+		bIsAttacking = false;
+	}
+}
+
+void AMonsterBase::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	bIsAttacking = false;
+	// 몽타주가 끝난 시점부터 공통 쿨타임을 재야 긴 콤보 끝난 직후 바로 다음 공격이 안 나감
+	if (GetWorld())
+	{
+		LastAttackTime = GetWorld()->GetTimeSeconds();
 	}
 }
 
@@ -169,13 +291,6 @@ float AMonsterBase::TakeDamage(float DamageAmount,FDamageEvent const& DamageEven
 
 				UE_LOG(LogTemp,Warning,TEXT("part broken : %s"),*HitBoneName.ToString());
 
-				// [추가] 부위 메시 숨기기 + 해당 부위 콜리전/피직스 비활성화
-				if (GetMesh())
-				{
-					// PBO_Term: 해당 본과 하위 자식 본들의 피직스 바디를 종료시켜 허공에 맞는 현상 방지
-					GetMesh()->HideBoneByName(HitBoneName, EPhysBodyOp::PBO_Term);
-				}
-
 				if (GetMesh())
 				{
 					GetMesh()->HideBoneByName(HitBoneName, EPhysBodyOp::PBO_Term);
@@ -230,40 +345,6 @@ float AMonsterBase::TakeDamage(float DamageAmount,FDamageEvent const& DamageEven
 
 }
 
-
-void AMonsterBase::PerformAttack()
-{
-	if (bIsAttacking || !AttackMontage)
-	{
-		return;
-	}
-
-	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
-	if (!AnimInstance)
-	{
-		return;
-	}
-
-	bIsAttacking = true;
-	LastAttackTime = GetWorld()->GetTimeSeconds();
-
-	const float Duration = AnimInstance->Montage_Play(AttackMontage, 1.0f);
-	if (Duration > 0.f)
-	{
-		FOnMontageEnded EndDelegate;
-		EndDelegate.BindUObject(this, &AMonsterBase::OnAttackMontageEnded);
-		AnimInstance->Montage_SetEndDelegate(EndDelegate, AttackMontage);
-	}
-	else
-	{
-		bIsAttacking = false;
-	}
-}
-
-void AMonsterBase::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
-{
-	bIsAttacking = false;
-}
 
 void AMonsterBase::Die()
 {
