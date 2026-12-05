@@ -124,11 +124,40 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "Player Stat")
 	void StartRegenHP(float AmountPerSecond, int32 DurationSeconds);
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "LockOn")
+	TObjectPtr<AActor> LockTarget;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LockOn")
+	float LockRange = 2500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LockOn")
+	float LockAngle = 45.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LockOn")
+	float LockInterpSpeed = 10.f;
+
+	UFUNCTION(BlueprintCallable, Category = "LockOn")
+	AActor* FindLockTarget();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LockOn")
+	float LockPitchMin = -30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LockOn")
+	float LockPitchMax = 0.f;
+
+	UFUNCTION(BlueprintCallable, Category = "LockOn")
+	void ToggleLockOn();
+
+	UFUNCTION(BlueprintCallable, Category = "LockOn")
+	void ClearLockOn();
 	
 
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+
+	void UpdateLockOn(float DeltaTime);
 
 	FTimerHandle RegenTimerHandle;
 
