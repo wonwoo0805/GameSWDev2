@@ -30,6 +30,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Loot")
 	void SetLootStats(int32 InWeight, int32 InValue);
 
+	UFUNCTION(BlueprintPure, Category = "Loot|Drop")
+	int32 GetMinDropCount() const { return MinDropCount; }
+
+	UFUNCTION(BlueprintPure, Category = "Loot|Drop")
+	int32 GetMaxDropCount() const { return MaxDropCount; }
+
+	UFUNCTION(BlueprintPure, Category = "Loot|Drop")
+	int32 RollRandomDropCount() const;
+
 protected:
 	// Weight of this material item (must be >= 1)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loot Data", meta = (ClampMin = "1"))
@@ -38,4 +47,10 @@ protected:
 	// Monetary or crafting value of this material item (must be >= 0 for Radix Sort)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loot Data", meta = (ClampMin = "0"))
 	int32 ItemValue = 100;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loot Data|Drop", meta = (ClampMin = "0"))
+	int32 MinDropCount = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loot Data|Drop", meta = (ClampMin = "0"))
+	int32 MaxDropCount = 3;
 };

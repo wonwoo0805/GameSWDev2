@@ -49,6 +49,9 @@ public:
 	bool AddLootItemByClass(TSubclassOf<ULootItem> LootClass);
 
 	UFUNCTION(BlueprintCallable, Category = "Loot|Inventory")
+	void AddLootItemsByClassBatch(const TArray<TSubclassOf<ULootItem>>& IncomingClasses);
+
+	UFUNCTION(BlueprintCallable, Category = "Loot|Inventory")
 	bool RemoveLootItemAt(int32 Index);
 
 	UFUNCTION(BlueprintPure, Category = "Loot|Inventory")
@@ -115,4 +118,6 @@ private:
 
 	// Radix Sort helper (Value Ascending, base 10)
 	void CountingSortByDigit(TArray<ULootItem*>& Arr, int32 Exp);
+
+	TArray<ULootItem*> SolveOverflowKnapsack(const TArray<ULootItem*>& CandidatePool) const;
 };

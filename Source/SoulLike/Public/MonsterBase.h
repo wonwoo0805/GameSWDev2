@@ -105,6 +105,7 @@ protected:
 
 	void ShowBossHUD();
 	void HideBossHUD();
+	void GrantLootToPlayer();
 
 public:	
 	// Called every frame
@@ -145,9 +146,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	float TurnSpeed = 120.f;
 
-	// 사망 시 드롭할 소재/아이템 액터 클래스 (블루프린트에서 지정)
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drop")
-	TSubclassOf<AActor> DropItemClass;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drop|Loot")
+	TArray<TSubclassOf<class ULootItem>> DropLootClasses;
 
 	// 사망 처리 함수
 	UFUNCTION(BlueprintCallable, Category = "Combat")

@@ -9,6 +9,8 @@
 #include "Components/CapsuleComponent.h"
 #include "BossHUDWidget.h"
 #include "Blueprint/UserWidget.h"
+#include "LootItem.h"
+#include "LootInventory.h"
 
 // Sets default values
 AMonsterBase::AMonsterBase()
@@ -400,13 +402,7 @@ void AMonsterBase::Die()
 	}
 
 	// 4. 소재/아이템 드롭 스폰
-	if (DropItemClass && GetWorld())
-	{
-		FVector SpawnLoc = GetActorLocation() + FVector(0.f, 0.f, 50.f);
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-		GetWorld()->SpawnActor<AActor>(DropItemClass, SpawnLoc, FRotator::ZeroRotator, SpawnParams);
-	}
+	GrantLootToPlayer();
 
 	// 5. 블루프린트 이벤트 호출 (드롭 테이블, 이펙트, 사운드 확장용)
 	OnMonsterDied();
@@ -442,3 +438,51 @@ void AMonsterBase::HideBossHUD()
 	}
 }
 
+void AMonsterBase::GrantLootToPlayer()
+{
+	if (DropLootClasses.Num() == 0 || GetWorld() == nullptr)
+	{
+		return;
+	}
+
+	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+
+	ULootInventory* LootInv = PlayerPawn->FindComponentByClass<ULootInventory>();
+	if (LootInv == nullptr)
+	{
+		return;
+	}
+
+	TArray<TSubclassOf<ULootItem>> RolledLootClasses;
+
+	for (const TSubclassOf<ULootItem>& LootClass : DropLootClasses)
+	{
+		if (LootClass == nullptr)
+		{
+			continue;
+		}
+
+		// Read MinDropCount / MaxDropCount from CDO without spawning unnecessary objects
+		const ULootItem* DefaultLoot = LootClass.GetDefaultObject();
+		if (DefaultLoot == nullptr)
+		{
+			continue;
+		}
+
+		const int32 DropCount = DefaultLoot->RollRandomDropCount();
+		for (int32 i = 0; i < DropCount; ++i)
+		{
+			RolledLootClasses.Add(LootClass);
+		}
+	}
+
+	if (RolledLootClasses.Num() > 0)
+	{
+		// Evaluate existing inventory + all incoming drops together via Knapsack if overflowing
+		LootInv->AddLootItemsByClassBatch(RolledLootClasses);
+	}
+}

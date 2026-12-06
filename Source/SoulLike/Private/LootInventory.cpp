@@ -8,6 +8,8 @@ ULootInventory::ULootInventory()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+/*------------------------------------------------------------------*/
+// [Modified Code] Non-stacking (1 item per slot) + automatic Knapsack on overflow
 bool ULootInventory::AddLootItem(ULootItem* NewLoot)
 {
 	if (NewLoot == nullptr)
@@ -15,40 +17,25 @@ bool ULootInventory::AddLootItem(ULootItem* NewLoot)
 		return false;
 	}
 
-	// 1. Check weight limit first (applies to both new and stacked items)
-	if (GetCurrentTotalWeight() + NewLoot->GetItemWeight() > MaxWeightLimit)
+	// If the new item fits within both MaxSlots and MaxWeightLimit, add it directly
+	if (LootItems.Num() < MaxSlots && (GetCurrentTotalWeight() + NewLoot->GetItemWeight()) <= MaxWeightLimit)
 	{
-		return false;
+		LootItems.Add(NewLoot);
+		OnLootInventoryChanged.Broadcast();
+		return true;
 	}
 
-	// 2. Check if the same loot item class already exists in the inventory
-	for (ULootItem* ExistingItem : LootItems)
-	{
-		if (ExistingItem != nullptr && ExistingItem->GetClass() == NewLoot->GetClass())
-		{
-			// Stack count +1 without taking a new slot (LootItems.Num() stays the same)
-			ExistingItem->Add_ConsumeItem(1);
-			OnLootInventoryChanged.Broadcast();
-			return true;
-		}
-	}
+	// Otherwise, evaluate existing items + NewLoot via Knapsack to maximize total Value
+	TArray<ULootItem*> CandidatePool = LootItems;
+	CandidatePool.Add(NewLoot);
 
-	// 3. Not a duplicate -> check the 10-slot limit before adding a new slot
-	if (LootItems.Num() >= MaxSlots)
-	{
-		return false;
-	}
-
-	// Ensure newly added item starts with count >= 1
-	if (NewLoot->GetItemNum() <= 0)
-	{
-		NewLoot->Add_ConsumeItem(1);
-	}
-
-	LootItems.Add(NewLoot);
+	LootItems = SolveOverflowKnapsack(CandidatePool);
 	OnLootInventoryChanged.Broadcast();
-	return true;
+
+	// Returns true if NewLoot was kept in the optimal combination
+	return LootItems.Contains(NewLoot);
 }
+/*------------------------------------------------------------------*/
 
 bool ULootInventory::AddLootItemByClass(TSubclassOf<ULootItem> LootClass)
 {
@@ -60,6 +47,136 @@ bool ULootInventory::AddLootItemByClass(TSubclassOf<ULootItem> LootClass)
 	ULootItem* NewItem = NewObject<ULootItem>(this, LootClass);
 	return AddLootItem(NewItem);
 }
+
+/*------------------------------------------------------------------*/
+// [Added Code] Batch-add incoming loot drops and run Knapsack across all items if overflowing
+void ULootInventory::AddLootItemsByClassBatch(const TArray<TSubclassOf<ULootItem>>& IncomingClasses)
+{
+	if (IncomingClasses.Num() == 0)
+	{
+		return;
+	}
+
+	TArray<ULootItem*> CandidatePool = LootItems;
+	int32 TotalCandidateWeight = GetCurrentTotalWeight();
+
+	for (const TSubclassOf<ULootItem>& LootClass : IncomingClasses)
+	{
+		if (LootClass == nullptr)
+		{
+			continue;
+		}
+
+		ULootItem* NewItem = NewObject<ULootItem>(this, LootClass);
+		if (NewItem != nullptr)
+		{
+			CandidatePool.Add(NewItem);
+			TotalCandidateWeight += FMath::Max(1, NewItem->GetItemWeight());
+		}
+	}
+
+	if (CandidatePool.Num() <= MaxSlots && TotalCandidateWeight <= MaxWeightLimit)
+	{
+		// Everything fits without overflow
+		LootItems = MoveTemp(CandidatePool);
+	}
+	else
+	{
+		// Overflow detected: keep the combination with maximum total Value and discard the rest
+		LootItems = SolveOverflowKnapsack(CandidatePool);
+	}
+
+	OnLootInventoryChanged.Broadcast();
+}
+
+// Exact 0/1 Knapsack DP constrained by both MaxSlots (K) and MaxWeightLimit (W)
+TArray<ULootItem*> ULootInventory::SolveOverflowKnapsack(const TArray<ULootItem*>& CandidatePool) const
+{
+	TArray<ULootItem*> ValidItems;
+	int32 TotalCandidateWeight = 0;
+
+	for (ULootItem* Item : CandidatePool)
+	{
+		if (Item == nullptr)
+		{
+			continue;
+		}
+
+		const int32 ItemW = FMath::Max(1, Item->GetItemWeight());
+		if (ItemW <= MaxWeightLimit)
+		{
+			ValidItems.Add(Item);
+			TotalCandidateWeight += ItemW;
+		}
+	}
+
+	const int32 N = ValidItems.Num();
+	if (N == 0 || MaxSlots <= 0 || MaxWeightLimit <= 0)
+	{
+		return TArray<ULootItem*>();
+	}
+
+	const int32 K = FMath::Min(MaxSlots, N);
+	const int32 EffectiveW = FMath::Min(MaxWeightLimit, TotalCandidateWeight);
+
+	const int32 StrideW = EffectiveW + 1;
+	const int32 StrideK = (K + 1) * StrideW;
+
+	// DP[k][w] = maximum total Value using at most k slots and at most w weight
+	TArray<int32> DP;
+	DP.SetNumZeroed(StrideK);
+
+	// Take[i][k][w] = 1 if ValidItems[i] was chosen for state (k, w)
+	TArray<uint8> Take;
+	Take.SetNumZeroed(N * StrideK);
+
+	for (int32 i = 0; i < N; ++i)
+	{
+		const int32 ItemW = FMath::Max(1, ValidItems[i]->GetItemWeight());
+		const int32 ItemV = FMath::Max(0, ValidItems[i]->GetItemValue());
+
+		for (int32 k = K; k >= 1; --k)
+		{
+			for (int32 w = EffectiveW; w >= ItemW; --w)
+			{
+				const int32 PrevVal = DP[(k - 1) * StrideW + (w - ItemW)];
+				const int32 CandidateVal = PrevVal + ItemV;
+				const int32 CurrIdx = k * StrideW + w;
+
+				if (CandidateVal > DP[CurrIdx])
+				{
+					DP[CurrIdx] = CandidateVal;
+					Take[i * StrideK + CurrIdx] = 1;
+				}
+			}
+		}
+	}
+
+	// Backtrack to collect the optimal subset of items
+	TArray<ULootItem*> SelectedItems;
+	SelectedItems.Reserve(K);
+
+	int32 CurK = K;
+	int32 CurW = EffectiveW;
+	for (int32 i = N - 1; i >= 0 && CurK > 0; --i)
+	{
+		if (Take[i * StrideK + CurK * StrideW + CurW] == 1)
+		{
+			SelectedItems.Add(ValidItems[i]);
+			CurW -= FMath::Max(1, ValidItems[i]->GetItemWeight());
+			CurK -= 1;
+		}
+	}
+
+	// Restore original relative ordering
+	for (int32 Left = 0, Right = SelectedItems.Num() - 1; Left < Right; ++Left, --Right)
+	{
+		SelectedItems.Swap(Left, Right);
+	}
+
+	return SelectedItems;
+}
+/*------------------------------------------------------------------*/
 
 bool ULootInventory::RemoveLootItemAt(int32 Index)
 {
@@ -76,13 +193,11 @@ bool ULootInventory::RemoveLootItemAt(int32 Index)
 int32 ULootInventory::GetCurrentTotalWeight() const
 {
 	int32 Total = 0;
-	for (ULootItem* Item : LootItems)
+	for (const ULootItem* Item : LootItems)
 	{
 		if (Item != nullptr)
 		{
-			// Multiply unit weight by stacked count
-			const int32 Count = FMath::Max(1, Item->GetItemNum());
-			Total += Item->GetItemWeight() * Count;
+			Total += Item->GetItemWeight();
 		}
 	}
 	return Total;
@@ -91,13 +206,11 @@ int32 ULootInventory::GetCurrentTotalWeight() const
 int32 ULootInventory::GetCurrentTotalValue() const
 {
 	int32 Total = 0;
-	for (ULootItem* Item : LootItems)
+	for (const ULootItem* Item : LootItems)
 	{
 		if (Item != nullptr)
 		{
-			// Multiply unit value by stacked count
-			const int32 Count = FMath::Max(1, Item->GetItemNum());
-			Total += Item->GetItemValue() * Count;
+			Total += Item->GetItemValue();
 		}
 	}
 	return Total;
