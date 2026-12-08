@@ -131,6 +131,7 @@ float ASoulLikeCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
 		UE_LOG(LogTemp, Warning, TEXT("Player Died!"));
 		// 필요 시 사망 몽타주 재생이나 입력 비활성화 추가
 		// 추가함
+
 	}
 
 	return ActualDamage;
