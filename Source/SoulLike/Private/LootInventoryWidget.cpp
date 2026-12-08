@@ -31,11 +31,6 @@ void ULootInventoryWidget::NativeConstruct()
 		Btn_SortValueDesc->OnClicked.RemoveDynamic(this, &ULootInventoryWidget::HandleSortValueDesc);
 		Btn_SortValueDesc->OnClicked.AddDynamic(this, &ULootInventoryWidget::HandleSortValueDesc);
 	}
-	if (Btn_Recommend)
-	{
-		Btn_Recommend->OnClicked.RemoveDynamic(this, &ULootInventoryWidget::HandleRecommendClicked);
-		Btn_Recommend->OnClicked.AddDynamic(this, &ULootInventoryWidget::HandleRecommendClicked);
-	}
 }
 
 void ULootInventoryWidget::InitLootWidget(ULootInventory* InLootComponent)
@@ -131,14 +126,5 @@ void ULootInventoryWidget::HandleSortValueDesc()
 	if (LootComponent)
 	{
 		LootComponent->SortByValueDescending_InsertionSort();
-	}
-}
-
-void ULootInventoryWidget::HandleRecommendClicked()
-{
-	if (LootComponent)
-	{
-		const FLootRecommendationResult Result = LootComponent->GetRecommendedFromCurrentInventory();
-		OnShowRecommendationBP(Result);
 	}
 }
