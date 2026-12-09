@@ -96,6 +96,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI|Boss")
 	TObjectPtr<class UBossHUDWidget> BossHUDWidget;
 
+	bool bIsHUD = false;
+
 	// 몽타주 종료 시 호출될 콜백
 	UFUNCTION()
 	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);

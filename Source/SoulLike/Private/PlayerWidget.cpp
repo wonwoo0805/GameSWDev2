@@ -158,21 +158,21 @@ void UPlayerWidget::UpdateSingleSlotVisual(UImage* TargetSlot, UUsableItem* Item
 }
 /*------------------------------------------------------------------*/
 
-void UPlayerWidget::UpdatePlayerHPSPMP(int newHp, int newSp, int newMp) {
+void UPlayerWidget::UpdatePlayerHPSPMP(float newHp, float newSp, float newMp) {
 	if (HP_Bar) {
-		float hpPercentage = (float)newHp / (float)MaxHp;
+		float hpPercentage = newHp / MaxHp;
 
 		HP_Bar->SetPercent(hpPercentage);
 	}
 
 	if (SP_Bar) {
-		float spPercentage = (float)newSp / (float)MaxSp;
+		float spPercentage = newSp / MaxSp;
 
 		SP_Bar->SetPercent(spPercentage);
 	}
 
 	if (MP_Bar) {
-		float mpPercentage = (float)newMp / (float)MaxMp;
+		float mpPercentage = newMp / MaxMp;
 
 		MP_Bar->SetPercent(mpPercentage);
 	}

@@ -79,6 +79,10 @@ void ASoulLikeCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	UpdateLockOn(DeltaTime);
+	if (!bIsDodging && !bIsAttacking) {
+		Stamina ++;
+	}
+	PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
 }
 
 // Called to bind functionality to input

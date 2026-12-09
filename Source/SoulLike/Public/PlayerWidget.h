@@ -26,13 +26,13 @@ public:
 	UPlayerWidget(const FObjectInitializer& ObjectInitializer);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Stat")
-	int32 MaxHp = 700;
+	float MaxHp = 700;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Stat")
-	int32 MaxSp = 500;
+	float MaxSp = 500;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Player Stat")
-	int32 MaxMp = 400;
+	float MaxMp = 400;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI|Element")
 	TArray<class UTexture2D*> ElementCrestTextures;
@@ -41,7 +41,7 @@ public:
 	void UpdateElementCrest(int32 SkillIndex);
 
 	UFUNCTION(BlueprintCallable, Category = "HUD")
-	void UpdatePlayerHPSPMP(int newHp, int newSp, int newMP);
+	void UpdatePlayerHPSPMP(float newHp, float newSp, float newMP);
 	UFUNCTION(BlueprintCallable, Category = "HUD")
 	void UpdatePlayerStats(int newAtk, int newSpd, int newExtraStat);
 	UFUNCTION(BlueprintCallable, Category = "HUD")

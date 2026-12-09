@@ -98,6 +98,13 @@ void AMonsterBase::Tick(float DeltaTime)
 	{
 		AddMovementInput(DirToPlayer, 1.0f);
 	}
+
+	if (DistToPlayer <= ChaseRange && !bIsHUD) {
+		ShowBossHUD();
+	}
+	else if (DistToPlayer > ChaseRange && bIsHUD) {
+		HideBossHUD();
+	}
 }
 
 bool AMonsterBase::TryPerformAttack(float DistToPlayer, float AngleDeg)
@@ -426,6 +433,7 @@ void AMonsterBase::ShowBossHUD()
 	{
 		BossHUDWidget->InitBossInfo(BossName, CurrentHealth, MaxHealth);
 		BossHUDWidget->AddToViewport(5);
+		bIsHUD = true;
 	}
 }
 
@@ -435,6 +443,7 @@ void AMonsterBase::HideBossHUD()
 	if (BossHUDWidget != nullptr && BossHUDWidget->IsInViewport())
 	{
 		BossHUDWidget->RemoveFromParent();
+		bIsHUD = false;
 	}
 }
 
