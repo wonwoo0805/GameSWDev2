@@ -151,6 +151,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "LockOn")
 	void ClearLockOn();
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "SavePoint")
+	TObjectPtr<AActor> NearbySavePoint;
+
+	UFUNCTION(BlueprintCallable, Category = "SavePoint")
+	void RestAtSavePoint();
 	
 
 protected:

@@ -352,3 +352,23 @@ void ASoulLikeCharacter::StartRegenHP(float AmountPerSecond, int32 DurationSecon
 		PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
 	}
 }
+void ASoulLikeCharacter::RestAtSavePoint()
+{
+	Health = MaxHealth;
+	Stamina = MaxStamina;
+	Mana = MaxMana;
+
+	for (UUsableItem* Item : Inventory)
+	{
+		if (Item)
+		{
+			Item->Add_ConsumeItem(Item->GetItemMaxNum() - Item->GetItemNum());
+		}
+	}
+
+	if (PlayerWidget)
+	{
+		PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
+		PlayerWidget->UpdateItemSlots(Inventory, CenterSlotIndex);
+	}
+}
