@@ -39,10 +39,6 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "UI|Loot")
 	void OnRefreshLootSlotsBP(const TArray<ULootItem*>& Items, int32 CurrentWeight, int32 MaxWeight);
 
-	// Implement in WBP_LootInventory to highlight or list the Knapsack recommended items
-	UFUNCTION(BlueprintImplementableEvent, Category = "UI|Loot")
-	void OnShowRecommendationBP(const FLootRecommendationResult& Recommendation);
-
 	UPROPERTY(BlueprintReadOnly, Category = "UI|Loot")
 	TObjectPtr<ULootInventory> LootComponent;
 
@@ -66,9 +62,6 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	UButton* Btn_SortValueDesc;
 
-	UPROPERTY(meta = (BindWidgetOptional))
-	UButton* Btn_Recommend;
-
 	UFUNCTION()
 	void HandleSortWeightAsc();
 
@@ -80,7 +73,4 @@ protected:
 
 	UFUNCTION()
 	void HandleSortValueDesc();
-
-	UFUNCTION()
-	void HandleRecommendClicked();
 };

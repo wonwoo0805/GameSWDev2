@@ -85,15 +85,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Loot|Sort")
 	void SortByValueDescending_InsertionSort();
 
-	// 5. 0/1 Knapsack 2-Approximation (Greedy by Value/Weight ratio vs Best Single Item)
-	// Pass CandidateItems (e.g., dropped boss loot pool + current inventory) and TargetWeightLimit (<= 0 uses MaxWeightLimit)
-	UFUNCTION(BlueprintCallable, Category = "Loot|Knapsack")
-	FLootRecommendationResult GetRecommendedCombination(const TArray<ULootItem*>& CandidateItems, int32 TargetWeightLimit = -1) const;
-
-	// Convenience wrapper that runs Knapsack approximation on the items currently inside this inventory
-	UFUNCTION(BlueprintCallable, Category = "Loot|Knapsack")
-	FLootRecommendationResult GetRecommendedFromCurrentInventory(int32 TargetWeightLimit = -1) const;
-
 protected:
 	// Maximum 10 material slots
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Loot|Config", meta = (ClampMin = "1"))
