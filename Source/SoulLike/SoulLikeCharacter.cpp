@@ -69,9 +69,6 @@ void ASoulLikeCharacter::BeginPlay()
 		}
 	}
     //UpdateItemSlots();
-
-
-
 }
 
 // Called every frame
@@ -79,10 +76,15 @@ void ASoulLikeCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	UpdateLockOn(DeltaTime);
-	if (!bIsDodging && !bIsAttacking) {
-		Stamina ++;
+	if (!bIsDodging && !bIsAttacking && Stamina < MaxStamina)
+	{
+		Stamina = FMath::Min(Stamina + StaminaRegen * DeltaTime, MaxStamina); //넘쳐서 회복되서 수정함
 	}
-	PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
+
+	if (PlayerWidget)
+	{
+		PlayerWidget->UpdatePlayerHPSPMP(Health, Stamina, Mana);
+	}
 }
 
 // Called to bind functionality to input

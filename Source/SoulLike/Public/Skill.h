@@ -49,4 +49,7 @@ struct FSwordSkill
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
 	TObjectPtr<UAnimMontage> Montage = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skill")
+	TObjectPtr<UNiagaraSystem> CastFX = nullptr;
 };
