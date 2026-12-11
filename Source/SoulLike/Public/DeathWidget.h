@@ -8,11 +8,7 @@
 
 class UButton;
 
-/**
- * Player death screen widget.
- * Clears all active viewport UI, pauses gameplay with UI-only input,
- * and provides Respawn, Return to Main Menu, and Quit buttons.
- */
+
 UCLASS()
 class SOULLIKE_API UDeathWidget : public UUserWidget
 {

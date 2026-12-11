@@ -9,7 +9,6 @@ ULootInventory::ULootInventory()
 }
 
 /*------------------------------------------------------------------*/
-// [Modified Code] Non-stacking (1 item per slot) + automatic Knapsack on overflow
 bool ULootInventory::AddLootItem(ULootItem* NewLoot)
 {
 	if (NewLoot == nullptr)
@@ -49,7 +48,6 @@ bool ULootInventory::AddLootItemByClass(TSubclassOf<ULootItem> LootClass)
 }
 
 /*------------------------------------------------------------------*/
-// [Added Code] Batch-add incoming loot drops and run Knapsack across all items if overflowing
 void ULootInventory::AddLootItemsByClassBatch(const TArray<TSubclassOf<ULootItem>>& IncomingClasses)
 {
 	if (IncomingClasses.Num() == 0)

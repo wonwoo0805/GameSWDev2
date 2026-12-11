@@ -8,9 +8,6 @@
 #include "Components/TextBlock.h"
 #include "PlayerWidget.generated.h"
 
-/**
- *
- */
 class UUsableItem;
 class UProgressBar;
 class UMaterialInterface;
@@ -47,8 +44,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HUD")
 	void UpdateItemSlots(const TArray<UUsableItem*>& PlayerInventory, int32 CenterSlotIndex);
 
-	/*------------------------------------------------------------------*/
-	// [Added Code] Carousel movement, perspective offset/scale, and side slot material settings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI|SlotCarousel")
 	float SlotInterpSpeed = 12.0f;
 
@@ -79,11 +74,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "HUD")
 	void MoveItemSlots(const TArray<UUsableItem*>& PlayerInventory, int32 NewCenterSlotIndex);
-	/*------------------------------------------------------------------*/
 
 protected:
-	/*------------------------------------------------------------------*/
-	// [Added Code] RenderTransform-based interpolation variables and per-slot visual helper
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
@@ -99,7 +91,6 @@ protected:
 	float TargetOpacities[3];
 
 	bool bIsMovingSlots = false;
-	/*------------------------------------------------------------------*/
 
 	UPROPERTY(meta = (BindWidget))
 	UProgressBar* HP_Bar;

@@ -11,10 +11,7 @@ class UButton;
 class UTextBlock;
 class ULootItem;
 
-/**
- * UI Widget for viewing boss/monster material inventory, triggering the 4 sort algorithms,
- * and displaying the 0/1 Knapsack recommended combination.
- */
+// have 4 buttons for sorting lootItems
 UCLASS()
 class SOULLIKE_API ULootInventoryWidget : public UUserWidget
 {

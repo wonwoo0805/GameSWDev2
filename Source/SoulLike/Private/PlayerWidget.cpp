@@ -4,21 +4,15 @@
 #include "PlayerWidget.h"
 #include "Components/ProgressBar.h"
 #include "UsableItem.h"
-
-/*------------------------------------------------------------------*/
-// [Added Code] Headers for math interpolation and dynamic materials
 #include "Math/UnrealMathUtility.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
-/*------------------------------------------------------------------*/
 
 UPlayerWidget::UPlayerWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 
 }
 
-/*------------------------------------------------------------------*/
-// [Added Code] Perspective carousel movement and dynamic material application for side slots
 void UPlayerWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
@@ -156,7 +150,6 @@ void UPlayerWidget::UpdateSingleSlotVisual(UImage* TargetSlot, UUsableItem* Item
 		}
 	}
 }
-/*------------------------------------------------------------------*/
 
 void UPlayerWidget::UpdatePlayerHPSPMP(float newHp, float newSp, float newMp) {
 	if (HP_Bar) {
@@ -185,8 +178,6 @@ void UPlayerWidget::UpdatePlayerStats(int newAtk, int newSpd, int newExtraStat) 
 void UPlayerWidget::UpdateItemSlots(const TArray<UUsableItem*>& PlayerInventory, int32 CenterSlotIndex) {
 	int currentItemNum = -1;
 
-	/*------------------------------------------------------------------*/
-	// [Updated Code] Apply clean texture to Center slot, and gradient material + texture to Side slots
 	if (PlayerInventory.IsValidIndex(0))
 	{
 		UpdateSingleSlotVisual(HPPotionSlot, PlayerInventory[0], (CenterSlotIndex == 0));
@@ -199,7 +190,6 @@ void UPlayerWidget::UpdateItemSlots(const TArray<UUsableItem*>& PlayerInventory,
 	{
 		UpdateSingleSlotVisual(GenerationPotionSlot, PlayerInventory[2], (CenterSlotIndex == 2));
 	}
-	/*------------------------------------------------------------------*/
 
 	if (CenterSlotIndex == 0) { // if middleItem is HP_Potion
 		MiddleItemName->SetText(FText::FromString(TEXT("Heals")));

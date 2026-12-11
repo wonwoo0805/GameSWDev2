@@ -63,6 +63,14 @@ void AMonsterBase::Tick(float DeltaTime)
 	ToPlayer.Z = 0.f;
 	const float DistToPlayer = ToPlayer.Size();
 
+	//Show HUD If Monster is chasing Character
+	if (DistToPlayer <= ChaseRange && !bIsHUD) {
+		ShowBossHUD();
+	}
+	else if (DistToPlayer > ChaseRange && bIsHUD) {
+		HideBossHUD();
+	}
+
 	if (DistToPlayer > DetectRange)
 	{
 		return;
@@ -99,12 +107,7 @@ void AMonsterBase::Tick(float DeltaTime)
 		AddMovementInput(DirToPlayer, 1.0f);
 	}
 
-	if (DistToPlayer <= ChaseRange && !bIsHUD) {
-		ShowBossHUD();
-	}
-	else if (DistToPlayer > ChaseRange && bIsHUD) {
-		HideBossHUD();
-	}
+	
 }
 
 bool AMonsterBase::TryPerformAttack(float DistToPlayer, float AngleDeg)

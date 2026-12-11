@@ -6,9 +6,6 @@
 #include "UsableItem.h"
 #include "Heals_MP.generated.h"
 
-/**
- * 
- */
 UCLASS()
 class SOULLIKE_API UHeals_MP : public UUsableItem
 {
