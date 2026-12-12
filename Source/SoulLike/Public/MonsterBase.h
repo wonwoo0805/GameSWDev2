@@ -189,4 +189,8 @@ public:
 	// 조건 맞는 패턴 골라서 실행 (성공하면 true)
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	bool TryPerformAttack(float DistToPlayer, float AngleDeg);
+
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Combat")
+	void ThrowProjectile(TSubclassOf<class AMonsterProjectile> ProjectileClass, FName SocketName);
+	virtual void ThrowProjectile_Implementation(TSubclassOf<class AMonsterProjectile> ProjectileClass, FName SocketName);
 };

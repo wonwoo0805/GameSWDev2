@@ -11,6 +11,7 @@
 #include "Blueprint/UserWidget.h"
 #include "LootItem.h"
 #include "LootInventory.h"
+#include "MonsterProjectile.h"
 
 // Sets default values
 AMonsterBase::AMonsterBase()
@@ -496,5 +497,34 @@ void AMonsterBase::GrantLootToPlayer()
 	{
 		// Evaluate existing inventory + all incoming drops together via Knapsack if overflowing
 		LootInv->AddLootItemsByClassBatch(RolledLootClasses);
+	}
+}
+
+void AMonsterBase::ThrowProjectile_Implementation(TSubclassOf<AMonsterProjectile> ProjectileClass, FName SocketName)
+{
+	if (!ProjectileClass || !GetWorld())
+	{
+		return;
+	}
+
+	FVector SpawnLoc = GetMesh()->DoesSocketExist(SocketName)
+		? GetMesh()->GetSocketLocation(SocketName)
+		: GetActorLocation() + GetActorForwardVector() * 100.f;
+
+	// 기존에 타겟 플레이어 캐싱해 둔 변수 있으면 그걸로 바꿔 써도 됨
+	AActor* Target = UGameplayStatics::GetPlayerPawn(this, 0);
+
+	FRotator SpawnRot = Target
+		? (Target->GetActorLocation() - SpawnLoc).Rotation()
+		: GetActorRotation();
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	SpawnParams.Instigator = this;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (AMonsterProjectile* Proj = GetWorld()->SpawnActor<AMonsterProjectile>(ProjectileClass, SpawnLoc, SpawnRot, SpawnParams))
+	{
+		Proj->InitProjectile(Target);
 	}
 }
